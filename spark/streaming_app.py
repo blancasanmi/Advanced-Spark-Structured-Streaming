@@ -106,7 +106,7 @@ def main():
 
     sliding_query = (
         sliding.writeStream
-        .outputMode("append")
+        .outputMode("update")
         .format("console")
         .option("truncate", False)
         .option("checkpointLocation", "/tmp/checkpoints/sliding")
@@ -115,7 +115,7 @@ def main():
 
     session_query = (
         session.writeStream
-        .outputMode("append")
+        .outputMode("append")   
         .format("console")
         .option("truncate", False)
         .option("checkpointLocation", "/tmp/checkpoints/session")
