@@ -2,7 +2,6 @@
 # Write your kafka producer code here
 from kafka import KafkaProducer
 import time
-import pandas as pd
 
 class Producer:
     def __init__(self, data_path: str, topic: str):
@@ -19,20 +18,16 @@ class Producer:
         
     def _load_data(self):
         # Implement data loading logic from the specified data file
-        if self.data_path.endswith('.csv'):
-            return pd.read_csv(self.data_path).to_dict(orient='records')
-        elif self.data_path.endswith('.json'):
-            return pd.read_json(self.data_path).to_dict(orient='records')
-        else:
-            raise ValueError("Unsupported file format. Please provide a CSV or JSON file.")
+        with open(self.data_path, encoding='utf-8') as f:
+            return [line.strip() for line in f]
         
     def start(self):
         for record in self.data:
             print(f"Sending record to topic {self.topic}: {record}")
-            time.sleep(1)  # Optional: Add a delay to simulate real-time streaming
+            time.sleep(0.1)  # Optional: Add a delay to simulate real-time streaming
             self.producer.send(self.topic, record.encode('utf-8'))           
             self.producer.flush()  # Ensure all messages are sent before exiting
 
 if __name__ == "__main__":
-    producer = Producer(data_path='data/events_dirty.json', topic='valid_topic')
+    producer = Producer(data_path='data/events_dirty.json', topic='raw_topic')
     producer.start()
