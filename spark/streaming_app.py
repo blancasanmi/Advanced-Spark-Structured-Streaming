@@ -1,7 +1,8 @@
 # Write your streaming app code here
 
 ## adapted from previous lab
-from pyspark.sql.functions import col, from_json, when, to_json, struct
+
+from pyspark.sql.functions import col, from_json, when, to_json, struct, window, session_window
 from pyspark.sql import SparkSession
 from schema import event_schema
 
@@ -67,11 +68,58 @@ def main():
         .start()
     )  
 
-    valid_query = (
-        valid.writeStream
+    # valid_query = (
+    #     valid.writeStream
+    #     .outputMode("append")
+    #     .format("console")
+    #     .start()    
+    # )
+
+    events = (
+        valid.withColumn("event_ts", col("event_time").cast("timestamp"))
+        .withWatermark("event_ts", "10 minutes")
+    )
+
+    tumbling = (
+        events.groupBy(window("event_ts", "5 minutes"), "device_id")
+        .count()
+    )
+
+    sliding = (
+        events.groupBy(window("event_ts", "5 minutes", "1 minutes"), "device_id")
+        .count()
+    )
+
+    session = (
+        events.groupBy(session_window("event_ts", "2 minutes"), "device_id")
+        .count()
+    )
+
+    tumbling_query = (
+        tumbling.writeStream
         .outputMode("append")
         .format("console")
-        .start()    
+        .option("truncate", False)
+        .option("checkpointLocation", "/tmp/checkpoints/tumbling")
+        .start()
+    )
+
+    sliding_query = (
+        sliding.writeStream
+        .outputMode("append")
+        .format("console")
+        .option("truncate", False)
+        .option("checkpointLocation", "/tmp/checkpoints/sliding")
+        .start()
+    )
+
+    session_query = (
+        session.writeStream
+        .outputMode("append")
+        .format("console")
+        .option("truncate", False)
+        .option("checkpointLocation", "/tmp/checkpoints/session")
+        .start()
     )
 
     spark.streams.awaitAnyTermination()
